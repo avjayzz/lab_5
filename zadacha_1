@@ -6,7 +6,6 @@ FIELDNAMES = ["id", "name", "age", "position", "salary", "remote"]
 
 
 def parse_bool(value: str) -> bool:
-    """Convert 'true'/'false' strings from CSV into a Python bool."""
     normalized = value.strip().lower()
     if normalized == "true":
         return True
@@ -16,7 +15,6 @@ def parse_bool(value: str) -> bool:
 
 
 def csv_to_json(csv_path: Path, json_path: Path) -> None:
-    """Read employees.csv, nest job fields, and write employees.json."""
     employees = []
 
     with csv_path.open("r", encoding="utf-8", newline="") as f:
@@ -39,7 +37,6 @@ def csv_to_json(csv_path: Path, json_path: Path) -> None:
 
 
 def json_to_csv(json_path: Path, csv_path: Path) -> None:
-    """Flatten employees.json and restore CSV preserving column order."""
     with json_path.open("r", encoding="utf-8") as f:
         employees = json.load(f)
 
@@ -61,7 +58,6 @@ def json_to_csv(json_path: Path, csv_path: Path) -> None:
 
 
 def compare_csv_files(first_csv: Path, second_csv: Path) -> bool:
-    """Compare two CSV files by values, headers, row order, and column order."""
     with first_csv.open("r", encoding="utf-8", newline="") as f1:
         first_rows = list(csv.reader(f1))
 
