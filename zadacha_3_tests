@@ -1,0 +1,91 @@
+import pytest
+
+from password_validator import validate_password
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "Password1",
+        "Abcdefg1",
+        "Pass word 1",
+        "P@ssw0rd!#",
+        "1234567A",
+        "абвгдеё1А",  # Кириллица с заглавной буквой и цифрой
+    ],
+)
+def test_valid_passwords(password):
+    assert validate_password(password) is True
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "",
+        "Pass1",
+        "Abcdef1",   # 7 символов (граница: меньше 8)
+        "12345678",  # нет заглавных букв
+        "Password",  # нет цифр
+        "        ",  # только пробелы
+        "!@#$%^&*",  # только спецсимволы
+    ],
+)
+def test_invalid_passwords(password):
+    assert validate_password(password) is False
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "Abcdef1",   # 7 символов -> False
+        "Abcdefg1",  # 8 символов -> True
+    ],
+)
+def test_length_boundary(password):
+    expected = len(password) >= 8
+    assert validate_password(password) is expected
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "Abcdefgh",  # нет цифр
+        "Abcdefg1",  # одна цифра в конце
+        "1Abcdefg",  # одна цифра в начале
+    ],
+)
+def test_digit_requirement(password):
+    expected = any(ch.isdigit() for ch in password)
+    assert validate_password(password) is expected
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "abcdefgh1",   # нет заглавных букв
+        "Abcdefgh1",   # заглавная буква в начале
+        "abcdefgh1A",  # заглавная буква в конце
+    ],
+)
+def test_uppercase_requirement(password):
+    expected = any(ch.isupper() for ch in password)
+    assert validate_password(password) is expected
+
+
+@pytest.mark.parametrize(
+    "invalid_input",
+    [
+        None,
+        12345678,
+        12.34,
+        True,
+        False,
+        ["Password1"],
+        ("Password1",),
+        {"password": "Password1"},
+        b"Password1",
+    ],
+)
+def test_non_string_raises_type_error(invalid_input):
+    with pytest.raises(TypeError, match="Пароль должен быть строкой"):
+        validate_password(invalid_input)
