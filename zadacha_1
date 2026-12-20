@@ -1,1 +1,87 @@
+import csv
+import json
+from pathlib import Path
 
+FIELDNAMES = ["id", "name", "age", "position", "salary", "remote"]
+
+
+def parse_bool(value: str) -> bool:
+    """Convert 'true'/'false' strings from CSV into a Python bool."""
+    normalized = value.strip().lower()
+    if normalized == "true":
+        return True
+    if normalized == "false":
+        return False
+    raise ValueError(f"Expected 'true' or 'false', got: {value!r}")
+
+
+def csv_to_json(csv_path: Path, json_path: Path) -> None:
+    """Read employees.csv, nest job fields, and write employees.json."""
+    employees = []
+
+    with csv_path.open("r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            record = {
+                "id": int(row["id"]),
+                "name": row["name"],
+                "age": int(row["age"]),
+                "job": {
+                    "position": row["position"],
+                    "salary": int(row["salary"]),
+                },
+                "remote": parse_bool(row["remote"]),
+            }
+            employees.append(record)
+
+    with json_path.open("w", encoding="utf-8") as f:
+        json.dump(employees, f, indent=4, ensure_ascii=False)
+
+
+def json_to_csv(json_path: Path, csv_path: Path) -> None:
+    """Flatten employees.json and restore CSV preserving column order."""
+    with json_path.open("r", encoding="utf-8") as f:
+        employees = json.load(f)
+
+    with csv_path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=FIELDNAMES)
+        writer.writeheader()
+
+        for item in employees:
+            job = item["job"]
+            row = {
+                "id": item["id"],
+                "name": item["name"],
+                "age": item["age"],
+                "position": job["position"],
+                "salary": job["salary"],
+                "remote": "true" if item["remote"] else "false",
+            }
+            writer.writerow(row)
+
+
+def compare_csv_files(first_csv: Path, second_csv: Path) -> bool:
+    """Compare two CSV files by values, headers, row order, and column order."""
+    with first_csv.open("r", encoding="utf-8", newline="") as f1:
+        first_rows = list(csv.reader(f1))
+
+    with second_csv.open("r", encoding="utf-8", newline="") as f2:
+        second_rows = list(csv.reader(f2))
+
+    return first_rows == second_rows
+
+
+def main() -> None:
+    csv_input = Path(input("Path to employees.csv: ").strip())
+    json_output = Path("employees.json")
+    csv_restored = Path("employees_restored.csv")
+
+    csv_to_json(csv_input, json_output)
+    json_to_csv(json_output, csv_restored)
+
+    is_equal = compare_csv_files(csv_input, csv_restored)
+    print(f"Files match: {is_equal}")
+
+
+if __name__ == "__main__":
+    main()
